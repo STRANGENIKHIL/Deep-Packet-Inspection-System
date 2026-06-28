@@ -1,0 +1,21 @@
+# Compiled binaries
+*.exe
+dpi_engine
+dpi_simple
+packet_analyzer
+
+# Packet captures (large files)
+*.pcap
+
+# Build files and local configs
+build/
+install/
+.vs/
+CMakeSettings.json
+out/
+cmake-build-debug/
+cmake-build-release/
+
+# OS specific files
+.DS_Store
+Thumbs.db

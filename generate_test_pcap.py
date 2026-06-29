@@ -242,6 +242,19 @@ def main():
         ip = create_ip_header(user_ip, dns_server, 17, len(udp) + len(dns_data))
         writer.write_packet(eth + ip + udp + dns_data)
     
+    # Generate SSH (port 22) and Telnet (port 23) traffic to test port blocking
+    port_blocking_tests = [
+        ('192.168.1.100', '198.51.100.1', 22),
+        ('192.168.1.100', '198.51.100.2', 23),
+    ]
+    for src_ip, dst_ip, dst_port in port_blocking_tests:
+        src_port = random.randint(49152, 65535)
+        eth = create_ethernet_header(user_mac, gateway_mac)
+        tcp = create_tcp_header(src_port, dst_port, seq_base, 0, 0x02)  # SYN
+        ip = create_ip_header(src_ip, dst_ip, 6, len(tcp))
+        writer.write_packet(eth + ip + tcp)
+        seq_base += 1000
+
     # Add some blocked IP traffic (from a specific source)
     blocked_source_ip = '192.168.1.50'
     for i in range(5):
@@ -260,6 +273,7 @@ def main():
     print(f"  - {len(tls_connections)} TLS connections with SNI")
     print(f"  - {len(http_connections)} HTTP connections")
     print(f"  - {len(dns_queries)} DNS queries")
+    print(f"  - {len(port_blocking_tests)} Port-blocking test packets (SSH/Telnet)")
     print(f"  - 5 packets from blocked IP {blocked_source_ip}")
 
 

@@ -102,6 +102,12 @@ public:
     
     // Unblock a domain
     void unblockDomain(const std::string& domain);
+
+    // Block a port
+    void blockPort(uint16_t port);
+
+    // Unblock a port
+    void unblockPort(uint16_t port);
     
     // Load rules from file
     bool loadRules(const std::string& filename);

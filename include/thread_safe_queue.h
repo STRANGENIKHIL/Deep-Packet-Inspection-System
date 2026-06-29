@@ -15,7 +15,11 @@ namespace DPI {
 template<typename T>
 class ThreadSafeQueue {
 public:
-    ThreadSafeQueue(size_t max_size = 10000) : max_size_(max_size) {}
+    ThreadSafeQueue(size_t max_size = 10000) : max_size_(max_size) {
+        if (max_size_ == 0) {
+            max_size_ = 1; // Enforce minimum size of 1 to prevent deadlock
+        }
+    }
     
     // Push item to queue (blocks if full)
     void push(T item) {

@@ -45,6 +45,10 @@ void RuleManager::blockIP(uint32_t ip) {
 }
 
 void RuleManager::blockIP(const std::string& ip) {
+    if (!isValidIP(ip)) {
+        std::cerr << "[RuleManager] Error: Invalid IP address format: " << ip << std::endl;
+        return;
+    }
     blockIP(parseIP(ip));
 }
 
@@ -55,6 +59,10 @@ void RuleManager::unblockIP(uint32_t ip) {
 }
 
 void RuleManager::unblockIP(const std::string& ip) {
+    if (!isValidIP(ip)) {
+        std::cerr << "[RuleManager] Error: Invalid IP address format: " << ip << std::endl;
+        return;
+    }
     unblockIP(parseIP(ip));
 }
 
@@ -361,6 +369,36 @@ RuleManager::RuleStats RuleManager::getStats() const {
     }
     
     return stats;
+}
+
+bool RuleManager::isValidIP(const std::string& ip) {
+    int octets = 0;
+    int current_octet = 0;
+    bool has_digits = false;
+    int dot_count = 0;
+    
+    for (size_t i = 0; i < ip.length(); ++i) {
+        char c = ip[i];
+        if (c == '.') {
+            if (!has_digits || current_octet > 255) return false;
+            dot_count++;
+            octets++;
+            current_octet = 0;
+            has_digits = false;
+        } else if (c >= '0' && c <= '9') {
+            current_octet = current_octet * 10 + (c - '0');
+            has_digits = true;
+            if (current_octet > 255) return false;
+        } else {
+            return false;
+        }
+    }
+    if (!has_digits || current_octet > 255 || dot_count != 3) return false;
+    return true;
+}
+
+bool RuleManager::isValidPort(int port) {
+    return port > 0 && port <= 65535;
 }
 
 } // namespace DPI

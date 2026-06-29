@@ -121,6 +121,12 @@ public:
     };
     
     RuleStats getStats() const;
+    
+    // Helper: Validate IP string format
+    static bool isValidIP(const std::string& ip);
+
+    // Helper: Validate Port number
+    static bool isValidPort(int port);
 
 private:
     // Thread-safe containers with read-write locks

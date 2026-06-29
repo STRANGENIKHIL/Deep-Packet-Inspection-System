@@ -23,6 +23,7 @@ Options:
   --block-ip <ip>        Block packets from source IP
   --block-app <app>      Block application (e.g., YouTube, Facebook)
   --block-domain <dom>   Block domain (supports wildcards: *.facebook.com)
+  --block-port <port>    Block destination port (1-65535)
   --rules <file>         Load blocking rules from file
   --lbs <n>              Number of load balancer threads (default: 2)
   --fps <n>              FP threads per LB (default: 2)
@@ -89,6 +90,7 @@ int main(int argc, char* argv[]) {
     std::vector<std::string> block_ips;
     std::vector<std::string> block_apps;
     std::vector<std::string> block_domains;
+    std::vector<int> block_ports;
     std::string rules_file;
     
     for (int i = 3; i < argc; i++) {
@@ -100,6 +102,8 @@ int main(int argc, char* argv[]) {
             block_apps.push_back(argv[++i]);
         } else if (arg == "--block-domain" && i + 1 < argc) {
             block_domains.push_back(argv[++i]);
+        } else if (arg == "--block-port" && i + 1 < argc) {
+            block_ports.push_back(std::stoi(argv[++i]));
         } else if (arg == "--rules" && i + 1 < argc) {
             rules_file = argv[++i];
         } else if (arg == "--lbs" && i + 1 < argc) {
@@ -139,6 +143,14 @@ int main(int argc, char* argv[]) {
     
     for (const auto& domain : block_domains) {
         engine.blockDomain(domain);
+    }
+    
+    for (int port : block_ports) {
+        if (!RuleManager::isValidPort(port)) {
+            std::cerr << "Error: Invalid port " << port << " (must be 1-65535)\n";
+            return 1;
+        }
+        engine.blockPort(static_cast<uint16_t>(port));
     }
     
     // Process the file

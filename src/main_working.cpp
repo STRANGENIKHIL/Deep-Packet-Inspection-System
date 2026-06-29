@@ -29,6 +29,7 @@ struct Flow {
 class BlockingRules {
 public:
     std::unordered_set<uint32_t> blocked_ips;
+    std::unordered_set<uint16_t> blocked_ports;
     std::unordered_set<AppType> blocked_apps;
     std::vector<std::string> blocked_domains;  // Simple substring match
     
@@ -36,6 +37,15 @@ public:
         uint32_t addr = parseIP(ip);
         blocked_ips.insert(addr);
         std::cout << "[Rules] Blocked IP: " << ip << "\n";
+    }
+    
+    void blockPort(int port) {
+        if (port <= 0 || port > 65535) {
+            std::cerr << "[Rules] Error: Invalid port: " << port << "\n";
+            return;
+        }
+        blocked_ports.insert(static_cast<uint16_t>(port));
+        std::cout << "[Rules] Blocked port: " << port << "\n";
     }
     
     void blockApp(const std::string& app) {
@@ -54,8 +64,9 @@ public:
         std::cout << "[Rules] Blocked domain: " << domain << "\n";
     }
     
-    bool isBlocked(uint32_t src_ip, AppType app, const std::string& sni) const {
+    bool isBlocked(uint32_t src_ip, uint16_t dst_port, AppType app, const std::string& sni) const {
         if (blocked_ips.count(src_ip)) return true;
+        if (blocked_ports.count(dst_port)) return true;
         if (blocked_apps.count(app)) return true;
         for (const auto& dom : blocked_domains) {
             if (sni.find(dom) != std::string::npos) return true;
@@ -86,6 +97,7 @@ Options:
   --block-ip <ip>        Block traffic from source IP
   --block-app <app>      Block application (YouTube, Facebook, etc.)
   --block-domain <dom>   Block domain (substring match)
+  --block-port <port>    Block destination port (1-65535)
 
 Example:
   )" << prog << R"( capture.pcap filtered.pcap --block-app YouTube --block-ip 192.168.1.50
@@ -108,6 +120,8 @@ int main(int argc, char* argv[]) {
         std::string arg = argv[i];
         if (arg == "--block-ip" && i + 1 < argc) {
             rules.blockIP(argv[++i]);
+        } else if (arg == "--block-port" && i + 1 < argc) {
+            rules.blockPort(std::stoi(argv[++i]));
         } else if (arg == "--block-app" && i + 1 < argc) {
             rules.blockApp(argv[++i]);
         } else if (arg == "--block-domain" && i + 1 < argc) {
@@ -245,7 +259,7 @@ int main(int argc, char* argv[]) {
         
         // Check blocking rules
         if (!flow.blocked) {
-            flow.blocked = rules.isBlocked(tuple.src_ip, flow.app_type, flow.sni);
+            flow.blocked = rules.isBlocked(tuple.src_ip, tuple.dst_port, flow.app_type, flow.sni);
             if (flow.blocked) {
                 std::cout << "[BLOCKED] " << parsed.src_ip << " -> " << parsed.dest_ip
                           << " (" << appTypeToString(flow.app_type);

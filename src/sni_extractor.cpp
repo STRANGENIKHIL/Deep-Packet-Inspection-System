@@ -53,29 +53,35 @@ std::optional<std::string> SNIExtractor::extract(const uint8_t* payload, size_t 
     // Skip handshake header
     // Byte 0: Handshake type (already checked)
     // Bytes 1-3: Length
+    if (offset + 4 > length) return std::nullopt;
     uint32_t handshake_length = readUint24BE(payload + offset + 1);
     offset += 4;
     
     // Client Hello body
     // Bytes 0-1: Client version
+    if (offset + 2 > length) return std::nullopt;
     offset += 2;
     
     // Bytes 2-33: Random (32 bytes)
+    if (offset + 32 > length) return std::nullopt;
     offset += 32;
     
     // Session ID
     if (offset >= length) return std::nullopt;
     uint8_t session_id_length = payload[offset];
+    if (offset + 1 + session_id_length > length) return std::nullopt;
     offset += 1 + session_id_length;
     
     // Cipher suites
     if (offset + 2 > length) return std::nullopt;
     uint16_t cipher_suites_length = readUint16BE(payload + offset);
+    if (offset + 2 + cipher_suites_length > length) return std::nullopt;
     offset += 2 + cipher_suites_length;
     
     // Compression methods
     if (offset >= length) return std::nullopt;
     uint8_t compression_methods_length = payload[offset];
+    if (offset + 1 + compression_methods_length > length) return std::nullopt;
     offset += 1 + compression_methods_length;
     
     // Extensions
@@ -114,6 +120,7 @@ std::optional<std::string> SNIExtractor::extract(const uint8_t* payload, size_t 
             
             if (sni_type != SNI_TYPE_HOSTNAME) break;
             if (sni_length > extension_length - 5) break;
+            if (offset + 5 + sni_length > extensions_end) break;
             
             // Extract the hostname
             std::string sni(reinterpret_cast<const char*>(payload + offset + 5), sni_length);

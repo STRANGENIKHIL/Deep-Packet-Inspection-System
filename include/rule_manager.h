@@ -5,7 +5,7 @@
 #include <string>
 #include <unordered_set>
 #include <unordered_map>
-#include <mutex>
+#include "thread_compat.h"
 #include "custom_optional.h"
 #include <vector>
 #include <fstream>

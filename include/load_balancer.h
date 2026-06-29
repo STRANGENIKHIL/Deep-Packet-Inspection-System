@@ -3,7 +3,7 @@
 
 #include "types.h"
 #include "thread_safe_queue.h"
-#include <thread>
+#include "thread_compat.h"
 #include <vector>
 #include <atomic>
 #include <memory>

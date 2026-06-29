@@ -6,7 +6,7 @@
 #include "connection_tracker.h"
 #include "rule_manager.h"
 #include "sni_extractor.h"
-#include <thread>
+#include "thread_compat.h"
 #include <atomic>
 #include <memory>
 #include <functional>

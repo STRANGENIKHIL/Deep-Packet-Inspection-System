@@ -3,7 +3,7 @@
 
 #include "types.h"
 #include <unordered_map>
-#include <mutex>
+#include "thread_compat.h"
 #include <vector>
 #include <chrono>
 #include <functional>

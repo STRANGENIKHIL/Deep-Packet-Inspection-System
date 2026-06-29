@@ -8,11 +8,10 @@
 #include "fast_path.h"
 #include "rule_manager.h"
 #include "connection_tracker.h"
+#include "thread_compat.h"
 #include <memory>
-#include <thread>
 #include <atomic>
 #include <fstream>
-#include <mutex>
 
 namespace DPI {
 

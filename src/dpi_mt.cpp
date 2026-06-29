@@ -3,10 +3,8 @@
 
 #include <iostream>
 #include <fstream>
-#include <thread>
+#include "thread_compat.h"
 #include <atomic>
-#include <mutex>
-#include <condition_variable>
 #include <queue>
 #include <vector>
 #include <unordered_map>
@@ -561,7 +559,9 @@ private:
                   [](const auto& a, const auto& b) { return a.second > b.second; });
         
         uint64_t total = stats_.total_packets.load();
-        for (const auto& [app, count] : sorted_apps) {
+        for (const auto& pair : sorted_apps) {
+            AppType app = pair.first;
+            uint64_t count = pair.second;
             double pct = total > 0 ? (100.0 * count / total) : 0;
             int bar = static_cast<int>(pct / 5);
             std::string bar_str(bar, '#');
@@ -577,7 +577,9 @@ private:
         // Detected SNIs
         if (!stats_.detected_snis.empty()) {
             std::cout << "\n[Detected Domains/SNIs]\n";
-            for (const auto& [sni, app] : stats_.detected_snis) {
+            for (const auto& pair : stats_.detected_snis) {
+                const std::string& sni = pair.first;
+                AppType app = pair.second;
                 std::cout << "  - " << sni << " -> " << appTypeToString(app) << "\n";
             }
         }

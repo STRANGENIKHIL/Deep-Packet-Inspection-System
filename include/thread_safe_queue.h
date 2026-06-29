@@ -2,8 +2,7 @@
 #define THREAD_SAFE_QUEUE_H
 
 #include <queue>
-#include <mutex>
-#include <condition_variable>
+#include "thread_compat.h"
 #include "custom_optional.h"
 #include <chrono>
 

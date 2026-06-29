@@ -2,7 +2,7 @@
 #include <sstream>
 #include <iostream>
 #include <algorithm>
-#include <mutex>
+#include "thread_compat.h"
 
 namespace DPI {
 

@@ -1,20 +1,12 @@
-# How to Run the DPI Engine on Windows
+# Deep Packet Inspection System: Build & Run Guide
 
-This guide provides step-by-step copy-pasteable commands to build, generate data, and run the Deep Packet Inspection (DPI) System on Windows.
-
----
-
-### Step 1: Open PowerShell
-Open your Windows PowerShell (or Command Prompt) and run the following command to navigate to the project directory:
-
-```powershell
-cd c:\Users\ASUS\Downloads\Packet_analyzer-main
-```
+This guide provides step-by-step instructions to generate test data, build all targets using **CMake** or standard **g++**, and execute the Deep Packet Inspection (DPI) System.
 
 ---
 
-### Step 2: Generate the Mock Capture (PCAP) File
-Run the Python script to generate a simulated packet capture containing TLS, HTTP, and DNS traffic:
+## Step 1: Open Terminal & Generate Test PCAP File
+
+Open PowerShell (or Command Prompt) in the project root directory and generate a simulated packet capture containing TLS (with SNI), HTTP, DNS, and SSH/Telnet traffic:
 
 ```powershell
 python generate_test_pcap.py
@@ -26,61 +18,90 @@ Created test_dpi.pcap with test traffic
   - 16 TLS connections with SNI
   - 2 HTTP connections
   - 4 DNS queries
+  - 2 Port-blocking test packets (SSH/Telnet)
   - 5 packets from blocked IP 192.168.1.50
 ```
 
 ---
 
-### Step 3: Compile the DPI Engine
-Compile the single-threaded working DPI Engine using the MinGW `g++` compiler:
+## Step 2: Build the System
+
+You can build the applications either using **CMake** (recommended) or compiling directly with **g++**.
+
+### Option A: Build with CMake (Recommended)
+
+Generate the build system and build the executables in a separate `build` directory:
 
 ```powershell
-g++ -std=c++17 -O2 -I include -o dpi_simple.exe src/main_working.cpp src/pcap_reader.cpp src/packet_parser.cpp src/sni_extractor.cpp src/types.cpp
+mkdir build
+cd build
+cmake -G "MinGW Makefiles" ..
+cmake --build .
+cd ..
 ```
+
+This builds three binaries inside the `build` directory:
+1. `packet_analyzer.exe` - Basic packet structure and header parser.
+2. `dpi_simple.exe` - Single-threaded DPI engine.
+3. `dpi_engine.exe` - High-performance multi-threaded modular DPI engine with load balancing.
 
 ---
 
-### Step 4: Compile the Packet Analyzer
-Compile the basic packet-by-packet header summary analyzer:
+### Option B: Compile Directly with g++
+
+If you prefer compiling without CMake, you can run the following commands from the root directory:
 
 ```powershell
+# 1. Packet Analyzer
 g++ -std=c++17 -O2 -I include -o packet_analyzer.exe src/main.cpp src/pcap_reader.cpp src/packet_parser.cpp
+
+# 2. Single-threaded Engine (dpi_simple)
+g++ -std=c++17 -O2 -I include -o dpi_simple.exe src/main_working.cpp src/pcap_reader.cpp src/packet_parser.cpp src/sni_extractor.cpp src/types.cpp
+
+# 3. Multi-threaded Engine (dpi_engine)
+g++ -std=c++17 -O2 -I include -o dpi_engine.exe src/main_dpi.cpp src/dpi_engine.cpp src/connection_tracker.cpp src/fast_path.cpp src/load_balancer.cpp src/rule_manager.cpp src/sni_extractor.cpp src/types.cpp src/pcap_reader.cpp src/packet_parser.cpp
 ```
 
 ---
 
-### Step 5: Run the DPI Engine (Filter and Block Traffic)
-Run the compiled DPI Engine to process the capture, block **YouTube** traffic, and drop all packets from source IP **`192.168.1.50`**:
+## Step 3: Run the Engines (Filtering and Rule Enforcement)
 
+You can run either the single-threaded `dpi_simple` engine or the high-performance multi-threaded `dpi_engine`.
+
+### 1. Running the Simple Single-Threaded Engine
+
+Run `dpi_simple.exe` to filter the pcap file, block **YouTube** traffic, block destination port **22 (SSH)**, and drop packets from source IP **`192.168.1.50`**:
+
+Using CMake build:
 ```powershell
-.\dpi_simple.exe test_dpi.pcap output.pcap --block-app YouTube --block-ip 192.168.1.50
+.\build\dpi_simple.exe test_dpi.pcap output.pcap --block-app YouTube --block-ip 192.168.1.50 --block-port 22
 ```
 
-*Expected Output:*
+Using g++ direct build:
+```powershell
+.\dpi_simple.exe test_dpi.pcap output.pcap --block-app YouTube --block-ip 192.168.1.50 --block-port 22
 ```
-[Rules] Blocked app: YouTube
-[Rules] Blocked IP: 192.168.1.50
 
-+--------------------------------------------------------------+
-|                    DPI ENGINE v1.0                           |
-+--------------------------------------------------------------+
+### 2. Running the Multi-Threaded Engine (DPI Engine)
 
-Opened PCAP file: test_dpi.pcap
-...
-[BLOCKED] 192.168.1.100 -> 142.250.185.110 (YouTube: www.youtube.com)
-...
-Total Packets:              77
-Forwarded:                  71
-Dropped:                     6
+The multi-threaded `dpi_engine` distributes packets using a hash of their 5-tuple across worker threads (Fast Path Processors) via lock-free or thread-safe queues.
+
+Run the multi-threaded DPI engine with **2 load balancer threads** and **2 Fast Path processors per load balancer**:
+
+Using CMake build:
+```powershell
+.\build\dpi_engine.exe test_dpi.pcap output.pcap --lbs 2 --fps 2 --block-app YouTube --block-ip 192.168.1.50 --block-port 22 --verbose
 ```
 
 ---
 
-### Step 6: Verify the Filtered Output File
-Use the compiled Packet Analyzer to read the resulting `output.pcap` file and print a summary of the first 10 packets:
+## Step 4: Verify the Filtered Output File
 
+Use the compiled Packet Analyzer to read the resulting `output.pcap` file and print a summary of the packets:
+
+Using CMake build:
 ```powershell
-.\packet_analyzer.exe output.pcap 10
+.\build\packet_analyzer.exe output.pcap 20
 ```
 
-*This prints the packet-by-packet breakdown confirming that YouTube and IP 192.168.1.50 packets have been removed.*
+This prints a packet-by-packet breakdown confirming that YouTube, IP 192.168.1.50, and Port 22 (SSH) packets have been successfully blocked and dropped.
